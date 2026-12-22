@@ -22,6 +22,8 @@ use Causal\MfaProtect\Service\MfaProofService;
 use Causal\MfaProtect\Service\MfaProofServiceInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Http\PropagateResponseException;
+use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -72,8 +74,11 @@ trait MfaProtectTrait
                 $proofService->markVerified($user);
                 static::$verificationFailed = false;
 
-                // TODO: shall we redirect instead in order to prevent serving from a POST request?
-                return true;
+                // Do not serve the content from a POST request (resubmission): redirect to the same URL.
+                // The response is propagated right away, bypassing the middlewares that would normally
+                // persist the session data, so we have to do it ourselves.
+                $user->storeSessionData();
+                throw new PropagateResponseException(new RedirectResponse($this->getRequest()->getUri(), 303), 1766400000);
             }
         }
 

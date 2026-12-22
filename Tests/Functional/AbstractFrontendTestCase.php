@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Causal\MfaProtect\Tests\Functional;
 
+use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
@@ -47,12 +48,17 @@ abstract class AbstractFrontendTestCase extends FunctionalTestCase
 
     protected function render(?InternalRequest $request = null): string
     {
-        $response = $this->executeFrontendSubRequest(
-            $request ?? new InternalRequest('https://example.com/'),
-            (new InternalRequestContext())->withFrontendUserId(1)
-        );
+        $response = $this->request($request);
         self::assertSame(200, $response->getStatusCode());
 
         return (string)$response->getBody();
+    }
+
+    protected function request(?InternalRequest $request = null): ResponseInterface
+    {
+        return $this->executeFrontendSubRequest(
+            $request ?? new InternalRequest('https://example.com/'),
+            (new InternalRequestContext())->withFrontendUserId(1)
+        );
     }
 }

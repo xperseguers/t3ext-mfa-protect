@@ -55,19 +55,35 @@ class MfaFrontendTest extends AbstractFrontendTestCase
     }
 
     #[Test]
-    public function validCodeRevealsProtectedContent(): void
+    public function validCodeRedirectsInsteadOfServingContentFromThePostRequest(): void
     {
-        $body = $this->render($this->postCode($this->currentCode()));
+        $response = $this->request($this->postCode($this->currentCode()));
 
-        self::assertStringContainsString('Secret top-level', $body);
-        self::assertStringContainsString('Secret child', $body);
-        self::assertStringNotContainsString('class="mfaprotect"', $body);
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('https://example.com/', $response->getHeaderLine('Location'));
+        self::assertStringNotContainsString('Secret top-level', (string)$response->getBody());
+    }
+
+    #[Test]
+    public function validCodeIsStoredAsProofInTheSession(): void
+    {
+        $this->request($this->postCode($this->currentCode()));
+
+        $sessions = $this->getConnectionPool()->getConnectionForTable('fe_sessions')
+            ->select(['ses_data'], 'fe_sessions', ['ses_userid' => 1])
+            ->fetchFirstColumn();
+        $proofs = array_filter(array_map(
+            static fn(string $data): int => (int)(unserialize($data, ['allowed_classes' => false])['mfa_protect.time'] ?? 0),
+            $sessions
+        ));
+        self::assertCount(1, $proofs);
+        self::assertEqualsWithDelta(time(), reset($proofs), 10);
     }
 
     #[Test]
     public function validCodeIsRecordedForTheUser(): void
     {
-        $this->render($this->postCode($this->currentCode()));
+        $this->request($this->postCode($this->currentCode()));
 
         $mfa = $this->getMfaOfUser();
         self::assertGreaterThan(0, $mfa['totp']['lastUsed']);
@@ -134,9 +150,9 @@ class MfaFrontendTest extends AbstractFrontendTestCase
     {
         $this->setMfa(['attempts' => 5, 'updated' => time() - 16 * 60]);
 
-        $body = $this->render($this->postCode($this->currentCode()));
+        $response = $this->request($this->postCode($this->currentCode()));
 
-        self::assertStringContainsString('Secret top-level', $body);
+        self::assertSame(303, $response->getStatusCode());
     }
 
     private function setMfa(array $totp): void
