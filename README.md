@@ -1,5 +1,10 @@
 # MFA Protect
 
+[![CI](https://github.com/xperseguers/t3ext-mfa-protect/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xperseguers/t3ext-mfa-protect/actions/workflows/ci.yml)
+[![Latest Stable Version](https://poser.pugx.org/causal/mfa-protect/v/stable)](https://extensions.typo3.org/extension/mfa_protect/)
+[![License](https://img.shields.io/github/license/xperseguers/t3ext-mfa-protect.svg?style=flat-square&label=License)](https://github.com/xperseguers/t3ext-mfa-protect/blob/main/LICENSE)
+[![Total Downloads](https://poser.pugx.org/causal/mfa-protect/d/total)](https://packagist.org/packages/causal/mfa-protect)
+
 This extension lets you force the use of a recent MFA token before rendering a
 content element.
 
