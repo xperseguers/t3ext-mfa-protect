@@ -23,7 +23,7 @@
 			"role": "Developer"
 		}
 	],
-	"license": "GPL-3.0-or-later",
+	"license": "GPL-2.0-or-later",
 	"require": {
 		"php": ">=8.2.0 <=8.6.99",
 		"typo3/cms-core": "^13 || ^14"
