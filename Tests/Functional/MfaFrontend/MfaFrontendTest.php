@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the TYPO3 CMS project.
+ *
+ * It is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, either version 2
+ * of the License, or any later version.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ *
+ * The TYPO3 project - inspiring people to share!
+ */
+
+namespace Causal\MfaProtect\Tests\Functional\MfaFrontend;
+
+use Causal\MfaProtect\Tests\Functional\AbstractFrontendTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Authentication\Mfa\Provider\Totp;
+use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
+
+/**
+ * Functional test cases checking the verification of one-time passwords
+ * with EXT:mfa_frontend.
+ */
+class MfaFrontendTest extends AbstractFrontendTestCase
+{
+    /**
+     * Base32-encoded secret of the frontend user
+     */
+    private const SECRET = 'JBSWY3DPEHPK3PXP';
+
+    protected array $testExtensionsToLoad = [
+        'b13/container',
+        'causal/mfa-protect',
+        'causal/mfa-frontend',
+        __DIR__ . '/../Fixtures/Extensions/container_test',
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->getConnectionPool()->getConnectionForTable('fe_users')->update(
+            'fe_users',
+            [
+                'mfa_frontend' => json_encode([
+                    'totp' => ['active' => true, 'secret' => self::SECRET, 'attempts' => 0, 'lastUsed' => 0],
+                ]),
+            ],
+            ['uid' => 1]
+        );
+    }
+
+    #[Test]
+    public function validCodeRevealsProtectedContent(): void
+    {
+        $body = $this->render($this->postCode($this->currentCode()));
+
+        self::assertStringContainsString('Secret top-level', $body);
+        self::assertStringContainsString('Secret child', $body);
+        self::assertStringNotContainsString('class="mfaprotect"', $body);
+    }
+
+    #[Test]
+    public function validCodeIsRecordedForTheUser(): void
+    {
+        $this->render($this->postCode($this->currentCode()));
+
+        $mfa = $this->getMfaOfUser();
+        self::assertGreaterThan(0, $mfa['totp']['lastUsed']);
+        self::assertSame(0, $mfa['totp']['attempts']);
+    }
+
+    #[Test]
+    public function invalidCodeKeepsContentProtectedAndCountsTheAttempt(): void
+    {
+        $body = $this->render($this->postCode('000000'));
+
+        self::assertStringNotContainsString('Secret top-level', $body);
+        self::assertStringNotContainsString('Secret child', $body);
+        self::assertStringContainsString('mfaprotect__error', $body);
+        self::assertSame(1, $this->getMfaOfUser()['totp']['attempts']);
+    }
+
+    private function postCode(string $code): InternalRequest
+    {
+        return (new InternalRequest('https://example.com/'))
+            ->withMethod('POST')
+            ->withParsedBody(['provider' => 'totp', 'totp' => $code]);
+    }
+
+    private function currentCode(): string
+    {
+        return (new Totp(self::SECRET, 'sha1'))->generateTotp((int)floor(time() / 30));
+    }
+
+    private function getMfaOfUser(): array
+    {
+        $json = $this->getConnectionPool()->getConnectionForTable('fe_users')
+            ->select(['mfa_frontend'], 'fe_users', ['uid' => 1])
+            ->fetchOne();
+
+        return json_decode((string)$json, true);
+    }
+}

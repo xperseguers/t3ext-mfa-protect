@@ -34,6 +34,7 @@
 	},
 	"require-dev": {
 		"b13/container": "^3.2 || ^4.1",
+		"causal/mfa-frontend": "dev-main",
 		"friendsofphp/php-cs-fixer": "~3.95.10",
 		"phpstan/phpstan": "2.4.0",
 		"phpunit/phpunit": "^11.2.5 || ^12.5",
