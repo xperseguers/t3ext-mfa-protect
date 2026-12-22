@@ -100,6 +100,7 @@ class ContainerProcessor extends \B13\Container\DataProcessing\ContainerProcesso
                 $view->assignMultiple([
                     'availableMfaProviders' => $availableMfaProviders,
                     'isFirstOnPage' => $isFirstOnPage,
+                    'verificationFailed' => static::$verificationFailed,
                 ]);
 
                 return $view->render('Content/Cover');

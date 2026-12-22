@@ -1,46 +1,30 @@
-const otp_inputs = document.querySelectorAll('.otp__digit')
-const mykey = '0123456789'.split('')
+(function () {
+  'use strict'
 
-otp_inputs.forEach((_) => {
-  _.addEventListener('keyup', handle_next_input)
-  _.addEventListener('paste', handle_paste)
-})
+  document.querySelectorAll('.mfaprotect__code').forEach(function (input) {
+    var form = input.form
+    var submitted = false
 
-function handle_next_input(event) {
-  const current = event.target
-  let index = parseInt(current.classList[1].split('__')[2])
-  current.value = event.key
+    // Without JavaScript, the visitor simply uses the submit button
+    var cover = input.closest('.mfaprotect')
+    if (cover) {
+      cover.classList.add('mfaprotect--enhanced')
+    }
 
-  if (event.keyCode === 8 && index > 1) {
-    current.previousElementSibling.focus()
-  }
-  if (index < 6 && mykey.indexOf(''+event.key+'') !== -1) {
-    current.nextElementSibling.focus()
-  }
-  send_otp(current.form)
-}
+    // Bring the field back into focus after a wrong code (without scrolling the page)
+    if (input.dataset.mfaprotectAutofocus === '1') {
+      input.focus({preventScroll: true})
+      input.select()
+    }
 
-function handle_paste(event) {
-  event.preventDefault()
-  const current = event.target
-  let content = (event.clipboardData || window.clipboardData).getData('text').trim()
-  if (content.match(/[0-9]{6}/)) {
-    setTimeout(() => {
-      for (let i = 0; i < 6; i++) {
-        otp_inputs[i].value = content[i]
+    input.addEventListener('input', function () {
+      // Accept pasted codes such as "123 456"
+      input.value = input.value.replace(/\D/g, '').slice(0, 6)
+      if (input.value.length === 6 && !submitted) {
+        submitted = true
+        input.readOnly = true
+        form.requestSubmit()
       }
-      send_otp(current.form)
-    }, 200)
-  }
-}
-
-function send_otp(form) {
-  var _finalKey = ''
-  for (let {value} of otp_inputs) {
-    _finalKey += value
-  }
-  if (_finalKey.length === 6) {
-    document.getElementById('mfaprotect-otp').value = _finalKey
-    form.submit()
-  }
-}
+    })
+  })
+})()

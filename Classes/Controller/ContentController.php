@@ -47,6 +47,7 @@ class ContentController extends ActionController
             $this->view->assignMultiple([
                 'availableMfaProviders' => $availableMfaProviders,
                 'isFirstOnPage' => $isFirstOnPage,
+                'verificationFailed' => static::$verificationFailed,
             ]);
             $html = $this->view->render();
         }

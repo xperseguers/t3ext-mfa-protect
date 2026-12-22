@@ -6,7 +6,13 @@
 </f:if>
 
 <div class="mfaprotect">
-    <h4 class="alert-heading">
+    <svg class="mfaprotect__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect x="4" y="10.5" width="16" height="10" rx="2"/>
+        <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>
+        <circle cx="12" cy="15.5" r="1.25" fill="currentColor" stroke="none"/>
+    </svg>
+
+    <h4 class="mfaprotect__heading">
         <f:translate id="cover.heading" extensionName="mfa_protect"/>
     </h4>
 
@@ -14,10 +20,10 @@
         <f:if condition="{availableMfaProviders}">
             <f:then>
                 <!-- TODO: If there are multiple MFA providers available, let the user choose one -->
-                <f:render section="totp"/>
+                <f:render section="totp" arguments="{verificationFailed: verificationFailed}"/>
             </f:then>
             <f:else>
-                <f:render section="configureMfa"/>
+                <f:render section="configureMfa" arguments="{settings: settings}"/>
             </f:else>
         </f:if>
     </f:if>
@@ -36,31 +42,48 @@
         </form>
     </f:comment>
 
-    <p><f:translate id="cover.bodyInput" extensionName="mfa_protect"/></p>
-
-    <form method="post" class="mfaprotect-digits" autocomplete="off">
+    <form method="post" class="mfaprotect__form" autocomplete="off" novalidate>
         <input type="hidden" name="provider" value="totp"/>
-        <input type="hidden" name="totp" id="mfaprotect-otp" value=""/>
 
-        <div class="otp-input-fields">
-            <input type="number" class="otp__digit otp__field__1"/>
-            <input type="number" class="otp__digit otp__field__2"/>
-            <input type="number" class="otp__digit otp__field__3"/>
-            <input type="number" class="otp__digit otp__field__4"/>
-            <input type="number" class="otp__digit otp__field__5"/>
-            <input type="number" class="otp__digit otp__field__6"/>
-        </div>
+        <label for="mfaprotect-totp" class="mfaprotect__label">
+            <f:translate id="cover.bodyInput" extensionName="mfa_protect"/>
+        </label>
+
+        <input type="text"
+               name="totp"
+               id="mfaprotect-totp"
+               class="mfaprotect__code{f:if(condition: '{verificationFailed}', then: ' mfaprotect__code--invalid')}"
+               inputmode="numeric"
+               pattern="[0-9]{6}"
+               minlength="6"
+               maxlength="6"
+               autocomplete="one-time-code"
+               placeholder="••••••"
+               required
+               data-mfaprotect-autofocus="{f:if(condition: '{verificationFailed}', then: '1', else: '0')}"
+               {f:if(condition: '{verificationFailed}', then: 'aria-invalid="true" aria-describedby="mfaprotect-error"')}/>
+
+        <f:if condition="{verificationFailed}">
+            <p id="mfaprotect-error" class="mfaprotect__error" role="alert">
+                <f:translate id="cover.invalidCode" extensionName="mfa_protect"/>
+            </p>
+        </f:if>
+
+        <button type="submit" class="mfaprotect__submit">
+            <f:translate id="cover.submit" extensionName="mfa_protect"/>
+        </button>
     </form>
 
-    <script src="{f:uri.resource(extensionName: 'mfa_protect', path: 'JavaScript/otp.js')}"></script>
+    <script src="{f:uri.resource(extensionName: 'mfa_protect', path: 'JavaScript/otp.js')}" defer></script>
 </f:section>
 
 <f:section name="configureMfa">
-    <f:translate id="cover.bodyConfigure" extensionName="mfa_protect"/>
+    <p class="mfaprotect__text">
+        <f:translate id="cover.bodyConfigure" extensionName="mfa_protect"/>
+    </p>
 
     <f:if condition="{settings.setupMfaUid}">
-        <br/>
-        <f:link.page pageUid="{settings.setupMfaUid}">
+        <f:link.page pageUid="{settings.setupMfaUid}" class="mfaprotect__submit mfaprotect__link">
             <f:translate id="cover.bodyConfigureLink" extensionName="mfa_protect"/>
         </f:link.page>
     </f:if>

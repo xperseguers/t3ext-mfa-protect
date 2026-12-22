@@ -4,9 +4,9 @@
 "fe_groups",,
 ,"uid","pid","title"
 ,"1","1","Members"
-"fe_users",,,,
-,"uid","pid","username","usergroup"
-,"1","1","john","1"
+"fe_users",,,,,
+,"uid","pid","username","usergroup","mfa"
+,"1","1","john","1","{""totp"":{""active"":true}}"
 "tt_content",,,,,,,,,,
 ,"uid","pid","sorting","CType","colPos","tx_container_parent","bodytext","tx_mfaprotect_enable","fe_group","header"
 ,"1","1","100","test-container","0","0",,"0","0","Container"

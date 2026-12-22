@@ -68,10 +68,34 @@ class ContainerProtectionTest extends FunctionalTestCase
         self::assertSame(2, substr_count($body, 'class="mfaprotect"'));
     }
 
-    private function render(): string
+    #[Test]
+    public function coverShowsTheCodeFormWithoutErrorMessageInitially(): void
+    {
+        $body = $this->render();
+
+        self::assertStringContainsString('name="totp"', $body);
+        self::assertStringContainsString('autocomplete="one-time-code"', $body);
+        self::assertStringNotContainsString('mfaprotect__error', $body);
+    }
+
+    #[Test]
+    public function coverShowsAnErrorMessageAfterAnInvalidCode(): void
+    {
+        $request = (new InternalRequest('https://example.com/'))
+            ->withMethod('POST')
+            ->withParsedBody(['provider' => 'totp', 'totp' => 'abc']);
+
+        $body = $this->render($request);
+
+        self::assertStringContainsString('mfaprotect__error', $body);
+        self::assertStringContainsString('aria-invalid="true"', $body);
+        self::assertStringNotContainsString('Secret top-level', $body);
+    }
+
+    private function render(?InternalRequest $request = null): string
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://example.com/'),
+            $request ?? new InternalRequest('https://example.com/'),
             (new InternalRequestContext())->withFrontendUserId(1)
         );
         self::assertSame(200, $response->getStatusCode());

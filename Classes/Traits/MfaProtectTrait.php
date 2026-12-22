@@ -32,6 +32,11 @@ trait MfaProtectTrait
 
     protected static int $tokenValidity = 0;
 
+    /**
+     * Whether a one-time password has been submitted in the current request but was not valid.
+     */
+    protected static bool $verificationFailed = false;
+
     protected function registerProtectedContentElement(): void
     {
         $request = $GLOBALS['TYPO3_REQUEST'];
@@ -42,12 +47,19 @@ trait MfaProtectTrait
             $GLOBALS['TYPO3_REQUEST'] = $request = $request->withAttribute('mfa_protect.instances', $instancesObject);
         }
         static::$instances = ++$instancesObject->instances;
+        if (static::$instances === 1) {
+            static::$verificationFailed = false;
+        }
     }
 
     protected function checkNewMfaToken(): bool
     {
         if ($this->getRequest()->getMethod() === 'POST' && static::$instances === 1) {
             $oneTimePassword = $this->getRequest()->getParsedBody()['totp'] ?? '';
+            if (!is_string($oneTimePassword)) {
+                $oneTimePassword = '';
+            }
+            static::$verificationFailed = $oneTimePassword !== '';
 
             if (preg_match('/^[0-9]{6}$/', $oneTimePassword)) {
                 if (ExtensionManagementUtility::isLoaded('mfa_frontend')) {
@@ -69,6 +81,8 @@ trait MfaProtectTrait
 
                             // Store last check time
                             $this->getFrontendUserAuthentication()->setSessionData('mfa_protect.time', $GLOBALS['EXEC_TIME']);
+
+                            static::$verificationFailed = false;
 
                             // TODO: shall we redirect instead in order to prevent serving from a POST request?
                             return true;

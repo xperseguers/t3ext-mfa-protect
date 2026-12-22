@@ -7,7 +7,13 @@
 				<source>Protected content</source>
 			</trans-unit>
             <trans-unit id="cover.bodyInput">
-				<source>Enter the code generated on your mobile device below to show.</source>
+				<source>Enter the 6-digit code generated on your mobile device to show this content.</source>
+			</trans-unit>
+			<trans-unit id="cover.invalidCode">
+				<source>This code is not valid. Please try again.</source>
+			</trans-unit>
+			<trans-unit id="cover.submit">
+				<source>Verify</source>
 			</trans-unit>
 			<trans-unit id="cover.bodyConfigure">
 				<source>Please configure MFA for your account in order to access this content.</source>
