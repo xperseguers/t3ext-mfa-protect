@@ -20,7 +20,7 @@
         <f:if condition="{availableMfaProviders}">
             <f:then>
                 <!-- TODO: If there are multiple MFA providers available, let the user choose one -->
-                <f:render section="totp" arguments="{verificationFailed: verificationFailed}"/>
+                <f:render section="totp" arguments="{verificationFailed: verificationFailed, lockedOut: lockedOut}"/>
             </f:then>
             <f:else>
                 <f:render section="configureMfa" arguments="{settings: settings}"/>
@@ -42,37 +42,46 @@
         </form>
     </f:comment>
 
-    <form method="post" class="mfaprotect__form" autocomplete="off" novalidate>
-        <input type="hidden" name="provider" value="totp"/>
-
-        <label for="mfaprotect-totp" class="mfaprotect__label">
-            <f:translate id="cover.bodyInput" extensionName="mfa_protect"/>
-        </label>
-
-        <input type="text"
-               name="totp"
-               id="mfaprotect-totp"
-               class="mfaprotect__code{f:if(condition: '{verificationFailed}', then: ' mfaprotect__code--invalid')}"
-               inputmode="numeric"
-               pattern="[0-9]{6}"
-               minlength="6"
-               maxlength="6"
-               autocomplete="one-time-code"
-               placeholder="••••••"
-               required
-               data-mfaprotect-autofocus="{f:if(condition: '{verificationFailed}', then: '1', else: '0')}"
-               {f:if(condition: '{verificationFailed}', then: 'aria-invalid="true" aria-describedby="mfaprotect-error"')}/>
-
-        <f:if condition="{verificationFailed}">
-            <p id="mfaprotect-error" class="mfaprotect__error" role="alert">
-                <f:translate id="cover.invalidCode" extensionName="mfa_protect"/>
+    <f:if condition="{lockedOut}">
+        <f:then>
+            <p class="mfaprotect__error" role="alert">
+                <f:translate id="cover.lockedOut" extensionName="mfa_protect"/>
             </p>
-        </f:if>
+        </f:then>
+        <f:else>
+            <form method="post" class="mfaprotect__form" autocomplete="off" novalidate>
+                <input type="hidden" name="provider" value="totp"/>
 
-        <button type="submit" class="mfaprotect__submit">
-            <f:translate id="cover.submit" extensionName="mfa_protect"/>
-        </button>
-    </form>
+                <label for="mfaprotect-totp" class="mfaprotect__label">
+                    <f:translate id="cover.bodyInput" extensionName="mfa_protect"/>
+                </label>
+
+                <input type="text"
+                       name="totp"
+                       id="mfaprotect-totp"
+                       class="mfaprotect__code{f:if(condition: '{verificationFailed}', then: ' mfaprotect__code--invalid')}"
+                       inputmode="numeric"
+                       pattern="[0-9]{6}"
+                       minlength="6"
+                       maxlength="6"
+                       autocomplete="one-time-code"
+                       placeholder="••••••"
+                       required
+                       data-mfaprotect-autofocus="{f:if(condition: '{verificationFailed}', then: '1', else: '0')}"
+                       {f:if(condition: '{verificationFailed}', then: 'aria-invalid="true" aria-describedby="mfaprotect-error"')}/>
+
+                <f:if condition="{verificationFailed}">
+                    <p id="mfaprotect-error" class="mfaprotect__error" role="alert">
+                        <f:translate id="cover.invalidCode" extensionName="mfa_protect"/>
+                    </p>
+                </f:if>
+
+                <button type="submit" class="mfaprotect__submit">
+                    <f:translate id="cover.submit" extensionName="mfa_protect"/>
+                </button>
+            </form>
+        </f:else>
+    </f:if>
 
     <script src="{f:uri.resource(extensionName: 'mfa_protect', path: 'JavaScript/otp.js')}" defer></script>
 </f:section>

@@ -17,7 +17,13 @@ declare(strict_types=1);
 
 namespace Causal\MfaProtect\Service;
 
+use Causal\MfaProtect\Event\MfaStepUpFailed;
+use Causal\MfaProtect\Event\MfaStepUpLockedOut;
+use Causal\MfaProtect\Event\MfaStepUpSucceeded;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Authentication\Mfa\Provider\Totp;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
@@ -39,7 +45,9 @@ class MfaProofService implements MfaProofServiceInterface
 
     public function __construct(
         private readonly Context $context,
-        private readonly ConnectionPool $connectionPool
+        private readonly ConnectionPool $connectionPool,
+        private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly ExtensionConfiguration $extensionConfiguration
     ) {}
 
     public function isRecent(FrontendUserAuthentication $user, int $maxAgeSeconds): bool
@@ -57,17 +65,23 @@ class MfaProofService implements MfaProofServiceInterface
         $user->setSessionData(self::SESSION_KEY, $this->getTimestamp());
     }
 
-    public function verify(FrontendUserAuthentication $user, string $otp): bool
+    public function verify(FrontendUserAuthentication $user, string $otp, ?ServerRequestInterface $request = null): bool
     {
         if (!preg_match('/^[0-9]{6}$/', $otp)) {
             return false;
         }
-        if (!ExtensionManagementUtility::isLoaded('mfa_frontend')) {
+        if (!$this->isMfaFrontendLoaded()) {
             throw new \RuntimeException('Sorry, we currently don\'t know how to validate your MFA token', 1696525584);
         }
 
-        $mfa = json_decode($user->user['mfa_frontend'] ?? '', true) ?? [];
+        $mfa = $this->getMfa($user);
         if (!($mfa['totp']['active'] ?? false)) {
+            return false;
+        }
+
+        if ($this->isLockedOut($user)) {
+            // Do not even look at the code (and do not extend the lockout)
+            $this->eventDispatcher->dispatch(new MfaStepUpLockedOut($user, $request));
             return false;
         }
 
@@ -86,7 +100,46 @@ class MfaProofService implements MfaProofServiceInterface
         $mfa['totp']['updated'] = $now;
         $this->persistMfa($user, $mfa);
 
+        $this->eventDispatcher->dispatch($valid ? new MfaStepUpSucceeded($user, $request) : new MfaStepUpFailed($user, $request));
+
         return $valid;
+    }
+
+    public function isLockedOut(FrontendUserAuthentication $user): bool
+    {
+        $maxAttempts = $this->getConfiguredInt('maxFailedAttempts', 5);
+        if ($maxAttempts <= 0 || !$this->isMfaFrontendLoaded()) {
+            return false;
+        }
+
+        $totp = $this->getMfa($user)['totp'] ?? [];
+        if (($totp['attempts'] ?? 0) < $maxAttempts) {
+            return false;
+        }
+
+        $lockoutDuration = 60 * $this->getConfiguredInt('lockoutDuration', 15);
+        return $this->getTimestamp() < (int)($totp['updated'] ?? 0) + $lockoutDuration;
+    }
+
+    protected function getMfa(FrontendUserAuthentication $user): array
+    {
+        return json_decode($user->user['mfa_frontend'] ?? '', true) ?? [];
+    }
+
+    protected function isMfaFrontendLoaded(): bool
+    {
+        return ExtensionManagementUtility::isLoaded('mfa_frontend');
+    }
+
+    protected function getConfiguredInt(string $key, int $default): int
+    {
+        try {
+            $value = $this->extensionConfiguration->get('mfa_protect', $key);
+        } catch (\Exception) {
+            return $default;
+        }
+
+        return is_numeric($value) ? (int)$value : $default;
     }
 
     /**

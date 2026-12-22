@@ -77,3 +77,23 @@ Only the proof stored in the current session is trusted: a verification done on 
 device (or a session created without MFA, e.g. when impersonating a user) never unlocks
 anything. An MFA provider may tell that a session has been authenticated with MFA at login
 by storing a timestamp in the session data key `mfa_frontend.authenticated_at`.
+
+
+## Brute-force protection
+
+After a number of consecutive invalid one-time passwords, the user is locked out for a while:
+even a valid code is rejected during that time. Both values are configurable in the
+extension configuration (`maxFailedAttempts`, default `5`, `0` disables the lockout, and
+`lockoutDuration`, default `15` minutes counted from the last failed attempt).
+
+
+## Audit trail
+
+The following PSR-14 events are dispatched so that you can log them:
+
+- `Causal\MfaProtect\Event\MfaStepUpSucceeded`
+- `Causal\MfaProtect\Event\MfaStepUpFailed`
+- `Causal\MfaProtect\Event\MfaStepUpLockedOut`
+- `Causal\MfaProtect\Event\ProtectedContentServed` (also gives the uid of the content element)
+
+All of them provide the frontend user (and the request, if available).

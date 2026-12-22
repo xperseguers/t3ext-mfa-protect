@@ -106,6 +106,48 @@ class MfaFrontendTest extends AbstractFrontendTestCase
         self::assertSame(2, substr_count($body, 'class="mfaprotect"'));
     }
 
+    #[Test]
+    public function validCodeIsRejectedWhileTheUserIsLockedOut(): void
+    {
+        $this->setMfa(['attempts' => 5, 'updated' => time()]);
+
+        $body = $this->render($this->postCode($this->currentCode()));
+
+        self::assertStringNotContainsString('Secret top-level', $body);
+        self::assertStringContainsString('Too many invalid codes', $body);
+        self::assertStringNotContainsString('name="totp"', $body);
+    }
+
+    #[Test]
+    public function lockoutIsShownInsteadOfTheFormBeforeAnyAttempt(): void
+    {
+        $this->setMfa(['attempts' => 7, 'updated' => time() - 60]);
+
+        $body = $this->render();
+
+        self::assertStringContainsString('Too many invalid codes', $body);
+        self::assertStringNotContainsString('name="totp"', $body);
+    }
+
+    #[Test]
+    public function validCodeIsAcceptedOnceTheLockoutIsOver(): void
+    {
+        $this->setMfa(['attempts' => 5, 'updated' => time() - 16 * 60]);
+
+        $body = $this->render($this->postCode($this->currentCode()));
+
+        self::assertStringContainsString('Secret top-level', $body);
+    }
+
+    private function setMfa(array $totp): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('fe_users')->update(
+            'fe_users',
+            ['mfa_frontend' => json_encode(['totp' => array_merge(['active' => true, 'secret' => self::SECRET, 'lastUsed' => 0], $totp)])],
+            ['uid' => 1]
+        );
+    }
+
     private function postCode(string $code): InternalRequest
     {
         return (new InternalRequest('https://example.com/'))

@@ -101,10 +101,15 @@ class ContainerProcessor extends \B13\Container\DataProcessing\ContainerProcesso
                     'availableMfaProviders' => $availableMfaProviders,
                     'isFirstOnPage' => $isFirstOnPage,
                     'verificationFailed' => static::$verificationFailed,
+                    'lockedOut' => $this->isMfaLockedOut(),
                 ]);
 
                 return $view->render('Content/Cover');
             }
+        }
+
+        if ($isMfaProtectEnabled) {
+            $this->dispatchProtectedContentServed((int)$conf['source']);
         }
 
         return $cObj->render($contentRecordRenderer, $conf);

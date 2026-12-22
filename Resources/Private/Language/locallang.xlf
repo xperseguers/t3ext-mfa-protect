@@ -12,6 +12,9 @@
 			<trans-unit id="cover.invalidCode">
 				<source>This code is not valid. Please try again.</source>
 			</trans-unit>
+			<trans-unit id="cover.lockedOut">
+				<source>Too many invalid codes. Please try again later.</source>
+			</trans-unit>
 			<trans-unit id="cover.submit">
 				<source>Verify</source>
 			</trans-unit>

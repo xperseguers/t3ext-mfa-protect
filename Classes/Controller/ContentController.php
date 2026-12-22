@@ -40,6 +40,7 @@ class ContentController extends ActionController
         $validTokenProvided = $this->checkNewMfaToken();
 
         if ($validTokenProvided || $this->isMfaTokenRecent()) {
+            $this->dispatchProtectedContentServed((int)$this->request->getAttribute('currentContentObject')->data['uid']);
             $html = $this->renderActualContent();
         } else {
             $availableMfaProviders = $this->getAvailableMfaProviders();
@@ -48,6 +49,7 @@ class ContentController extends ActionController
                 'availableMfaProviders' => $availableMfaProviders,
                 'isFirstOnPage' => $isFirstOnPage,
                 'verificationFailed' => static::$verificationFailed,
+                'lockedOut' => $this->isMfaLockedOut(),
             ]);
             $html = $this->view->render();
         }

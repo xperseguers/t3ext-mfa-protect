@@ -17,8 +17,10 @@ declare(strict_types=1);
 
 namespace Causal\MfaProtect\Traits;
 
+use Causal\MfaProtect\Event\ProtectedContentServed;
 use Causal\MfaProtect\Service\MfaProofService;
 use Causal\MfaProtect\Service\MfaProofServiceInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
@@ -66,7 +68,7 @@ trait MfaProtectTrait
 
             $user = $this->getFrontendUserAuthentication();
             $proofService = $this->getMfaProofService();
-            if ($oneTimePassword !== '' && $proofService->verify($user, $oneTimePassword)) {
+            if ($oneTimePassword !== '' && $proofService->verify($user, $oneTimePassword, $this->getRequest())) {
                 $proofService->markVerified($user);
                 static::$verificationFailed = false;
 
@@ -83,6 +85,18 @@ trait MfaProtectTrait
         return $this->getMfaProofService()->isRecent(
             $this->getFrontendUserAuthentication(),
             $this->getTokenValidity()
+        );
+    }
+
+    protected function isMfaLockedOut(): bool
+    {
+        return $this->getMfaProofService()->isLockedOut($this->getFrontendUserAuthentication());
+    }
+
+    protected function dispatchProtectedContentServed(int $contentUid): void
+    {
+        GeneralUtility::makeInstance(EventDispatcherInterface::class)->dispatch(
+            new ProtectedContentServed($this->getFrontendUserAuthentication(), $contentUid, $this->getRequest())
         );
     }
 

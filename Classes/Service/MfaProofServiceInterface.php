@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Causal\MfaProtect\Service;
 
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 
 /**
@@ -44,7 +45,17 @@ interface MfaProofServiceInterface
     /**
      * Verifies a one-time password of the given (logged-in) frontend user.
      *
+     * Too many consecutive failures lock the user out for a while (see isLockedOut()): during
+     * that time, even a valid code is rejected.
+     *
      * This does not mark the session as verified, see markVerified().
+     *
+     * PSR-14 events are dispatched on success, failure and lockout.
      */
-    public function verify(FrontendUserAuthentication $user, string $otp): bool;
+    public function verify(FrontendUserAuthentication $user, string $otp, ?ServerRequestInterface $request = null): bool;
+
+    /**
+     * Returns whether the user is currently locked out because of too many failed attempts.
+     */
+    public function isLockedOut(FrontendUserAuthentication $user): bool;
 }

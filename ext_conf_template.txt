@@ -1,0 +1,5 @@
+# cat=basic/enable/10; type=int+; label=Maximum number of consecutive failed one-time passwords before the user is locked out (0 to disable the lockout)
+maxFailedAttempts = 5
+
+# cat=basic/enable/20; type=int+; label=Duration of the lockout (in minutes), counted from the last failed attempt
+lockoutDuration = 15

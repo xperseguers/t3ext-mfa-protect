@@ -21,6 +21,8 @@ use Causal\MfaProtect\Service\MfaProofService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -95,6 +97,11 @@ class MfaProofServiceTest extends TestCase
         $context = new Context();
         $context->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('@' . self::NOW)));
 
-        return new MfaProofService($context, self::createStub(ConnectionPool::class));
+        return new MfaProofService(
+            $context,
+            self::createStub(ConnectionPool::class),
+            self::createStub(EventDispatcherInterface::class),
+            self::createStub(ExtensionConfiguration::class)
+        );
     }
 }
