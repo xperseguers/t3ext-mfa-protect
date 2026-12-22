@@ -57,3 +57,23 @@ Edit any content element, switch to Access and toggle the MFA protect flag. That
 ![Access flag][access-flag]
 
 [access-flag]: https://raw.githubusercontent.com/xperseguers/t3ext-mfa-protect/main/Documentation/Images/access-flag.png "Access Flag"
+
+
+## Using the MFA proof in your own extension
+
+The proof of a recent MFA verification is bound to the frontend session and is exposed
+as a service, so that you can protect sensitive actions (exports, downloads, AJAX endpoints,
+plugin actions) the very same way as protected content elements:
+
+```php
+use Causal\MfaProtect\Service\MfaProofServiceInterface;
+
+if (!$mfaProofService->isRecent($frontendUser, 1800)) {
+    // Ask for a one-time password, then call $mfaProofService->verify() and ->markVerified()
+}
+```
+
+Only the proof stored in the current session is trusted: a verification done on another
+device (or a session created without MFA, e.g. when impersonating a user) never unlocks
+anything. An MFA provider may tell that a session has been authenticated with MFA at login
+by storing a timestamp in the session data key `mfa_frontend.authenticated_at`.

@@ -85,6 +85,27 @@ class MfaFrontendTest extends AbstractFrontendTestCase
         self::assertSame(1, $this->getMfaOfUser()['totp']['attempts']);
     }
 
+    #[Test]
+    public function recentVerificationOfTheUserOnAnotherSessionDoesNotUnlockTheContent(): void
+    {
+        // The user verified a code a minute ago, but on another device: this very session has no proof
+        $this->getConnectionPool()->getConnectionForTable('fe_users')->update(
+            'fe_users',
+            [
+                'mfa_frontend' => json_encode([
+                    'totp' => ['active' => true, 'secret' => self::SECRET, 'attempts' => 0, 'lastUsed' => time() - 60],
+                ]),
+            ],
+            ['uid' => 1]
+        );
+
+        $body = $this->render();
+
+        self::assertStringNotContainsString('Secret top-level', $body);
+        self::assertStringNotContainsString('Secret child', $body);
+        self::assertSame(2, substr_count($body, 'class="mfaprotect"'));
+    }
+
     private function postCode(string $code): InternalRequest
     {
         return (new InternalRequest('https://example.com/'))

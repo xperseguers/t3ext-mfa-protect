@@ -17,9 +17,9 @@ declare(strict_types=1);
 
 namespace Causal\MfaProtect\Traits;
 
+use Causal\MfaProtect\Service\MfaProofService;
+use Causal\MfaProtect\Service\MfaProofServiceInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Authentication\Mfa\Provider\Totp;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -30,7 +30,10 @@ trait MfaProtectTrait
 {
     protected static int $instances = 0;
 
-    protected static int $tokenValidity = 0;
+    /**
+     * Validity of a MFA verification, in seconds
+     */
+    protected static ?int $tokenValidity = null;
 
     /**
      * Whether a one-time password has been submitted in the current request but was not valid.
@@ -61,83 +64,31 @@ trait MfaProtectTrait
             }
             static::$verificationFailed = $oneTimePassword !== '';
 
-            if (preg_match('/^[0-9]{6}$/', $oneTimePassword)) {
-                if (ExtensionManagementUtility::isLoaded('mfa_frontend')) {
-                    $user = $this->getFrontendUserAuthentication()->user;
+            $user = $this->getFrontendUserAuthentication();
+            $proofService = $this->getMfaProofService();
+            if ($oneTimePassword !== '' && $proofService->verify($user, $oneTimePassword)) {
+                $proofService->markVerified($user);
+                static::$verificationFailed = false;
 
-                    $mfa = json_decode($user['mfa_frontend'] ?? '', true) ?? [];
-                    $mfaEnabled = $mfa['totp']['active'] ?? false;
-                    $secret = $mfa['totp']['secret'] ?? '';
-
-                    if ($mfaEnabled) {
-                        $totp = GeneralUtility::makeInstance(Totp::class, $secret, 'sha1');
-                        if ($totp->verifyTotp($oneTimePassword) === true) {
-                            // Store last usage of TOTP
-                            $mfa['totp']['lastUsed'] = $GLOBALS['EXEC_TIME'];
-                            // Reset failed attempts
-                            $mfa['totp']['attempts'] = 0;
-                            $mfa['totp']['updated'] = $GLOBALS['EXEC_TIME'];
-                            $this->persistMfa($mfa);
-
-                            // Store last check time
-                            $this->getFrontendUserAuthentication()->setSessionData('mfa_protect.time', $GLOBALS['EXEC_TIME']);
-
-                            static::$verificationFailed = false;
-
-                            // TODO: shall we redirect instead in order to prevent serving from a POST request?
-                            return true;
-                        }
-                        // Increase failed attempts
-                        $mfa['totp']['attempts']++;
-                        $mfa['totp']['updated'] = $GLOBALS['EXEC_TIME'];
-                        $this->persistMfa($mfa);
-
-                    }
-                } else {
-                    throw new \RuntimeException('Sorry, we currently don\'t know how to validate your MFA token', 1696525584);
-                }
+                // TODO: shall we redirect instead in order to prevent serving from a POST request?
+                return true;
             }
         }
 
         return false;
     }
 
-    /**
-     * BEWARE: this method is only supposed to be called if EXT:mfa_frontend is loaded.
-     *
-     * @param array $mfa
-     */
-    protected function persistMfa(array $mfa): void
-    {
-        GeneralUtility::makeInstance(ConnectionPool::class)
-            ->getConnectionForTable('fe_users')
-            ->update(
-                'fe_users',
-                [
-                    'mfa_frontend' => json_encode($mfa),
-                ],
-                [
-                    'uid' => $this->getFrontendUserAuthentication()->user['uid'],
-                ]
-            );
-    }
-
     protected function isMfaTokenRecent(): bool
     {
-        $tokenValidity = $this->getTokenValidity();
-        $lastCheck = $this->getFrontendUserAuthentication()->getSessionData('mfa_protect.time') ?: 0;
+        return $this->getMfaProofService()->isRecent(
+            $this->getFrontendUserAuthentication(),
+            $this->getTokenValidity()
+        );
+    }
 
-        // Take advantage of the latest login time if EXT:mfa_frontend is loaded
-        if (ExtensionManagementUtility::isLoaded('mfa_frontend')) {
-            $user = $this->getFrontendUserAuthentication()->user;
-            $mfa = json_decode($user['mfa_frontend'] ?? '', true) ?? [];
-            $lastUsed = $mfa['totp']['lastUsed'] ?? 0;
-            if ($lastUsed > $lastCheck) {
-                $lastCheck = $lastUsed;
-            }
-        }
-
-        return $lastCheck >= $tokenValidity;
+    protected function getMfaProofService(): MfaProofServiceInterface
+    {
+        return GeneralUtility::makeInstance(MfaProofService::class);
     }
 
     protected function getAvailableMfaProviders(): array
@@ -160,7 +111,7 @@ trait MfaProtectTrait
 
     protected function getTokenValidity(): int
     {
-        if (static::$tokenValidity > 0) {
+        if (static::$tokenValidity !== null) {
             return static::$tokenValidity;
         }
 
@@ -181,7 +132,7 @@ trait MfaProtectTrait
         }
 
         $tokenValidity = max(0, (int)$tokenValidity);
-        static::$tokenValidity = $GLOBALS['EXEC_TIME'] - 60 * $tokenValidity;
+        static::$tokenValidity = 60 * $tokenValidity;
         return static::$tokenValidity;
     }
 
