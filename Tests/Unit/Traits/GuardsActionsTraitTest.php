@@ -124,7 +124,9 @@ class GuardsActionsTraitTest extends TestCase
         GeneralUtility::addInstance(EventDispatcherInterface::class, $dispatcher);
 
         $request = self::createStub(RequestInterface::class);
-        $request->method('getAttribute')->with('frontend.user')->willReturn($user);
+        $request->method('getAttribute')->willReturnCallback(
+            static fn(string $name): mixed => $name === 'frontend.user' ? $user : null
+        );
 
         $controller = new $class();
         $controller->actionMethodName = $actionMethodName;
