@@ -36,8 +36,7 @@ class DataHandler
         $id,
         array &$fieldArray,
         \TYPO3\CMS\Core\DataHandling\DataHandler $pObj
-    ): void
-    {
+    ): void {
         if ($table !== 'tt_content') {
             return;
         }

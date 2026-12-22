@@ -24,6 +24,7 @@ use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
+use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 trait MfaProtectTrait
 {
@@ -71,12 +72,12 @@ trait MfaProtectTrait
 
                             // TODO: shall we redirect instead in order to prevent serving from a POST request?
                             return true;
-                        } else {
-                            // Increase failed attempts
-                            $mfa['totp']['attempts']++;
-                            $mfa['totp']['updated'] = $GLOBALS['EXEC_TIME'];
-                            $this->persistMfa($mfa);
                         }
+                        // Increase failed attempts
+                        $mfa['totp']['attempts']++;
+                        $mfa['totp']['updated'] = $GLOBALS['EXEC_TIME'];
+                        $this->persistMfa($mfa);
+
                     }
                 } else {
                     throw new \RuntimeException('Sorry, we currently don\'t know how to validate your MFA token', 1696525584);
@@ -159,9 +160,9 @@ trait MfaProtectTrait
             $pluginSettings = $typoScriptService->convertPlainArrayToTypoScriptArray($pluginSettings);
         }
         if (array_key_exists($tsKey . '.', $pluginSettings)) {
-            $tokenValidity = $this->contentObjectRenderer->cObjGetSingle(
+            $tokenValidity = $this->getContentObjectRenderer()->cObjGetSingle(
                 $pluginSettings[$tsKey] ?? '',
-                    $pluginSettings[$tsKey . '.'] ?? []
+                $pluginSettings[$tsKey . '.'] ?? []
             );
         }
 
@@ -176,6 +177,8 @@ trait MfaProtectTrait
     }
 
     abstract protected function getSettings(): array;
+
+    abstract protected function getContentObjectRenderer(): ContentObjectRenderer;
 
     abstract protected function getRequest(): ServerRequestInterface;
 }

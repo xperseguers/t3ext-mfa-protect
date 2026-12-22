@@ -1,0 +1,12 @@
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    phpVersion: 80200
+    level: 5
+    bootstrapFiles:
+        - Build/phpstan-bootstrap.php
+    paths:
+        - Classes/
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: false

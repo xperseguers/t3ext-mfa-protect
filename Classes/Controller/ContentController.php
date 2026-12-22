@@ -20,13 +20,9 @@ namespace Causal\MfaProtect\Controller;
 use Causal\MfaProtect\Traits\MfaProtectTrait;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Authentication\Mfa\Provider\Totp;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\TypoScript\TypoScriptService;
-use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
-use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 class ContentController extends ActionController
@@ -35,8 +31,7 @@ class ContentController extends ActionController
 
     public function __construct(
         private readonly ContentObjectRenderer $contentObjectRenderer
-    )
-    {}
+    ) {}
 
     public function coverAction(): ResponseInterface
     {
@@ -68,12 +63,18 @@ class ContentController extends ActionController
                 ['*'],
                 'tt_content',
                 [
-                    'uid' => $data['uid']
+                    'uid' => $data['uid'],
                 ]
             )
             ->fetchAssociative();
-        $this->contentObjectRenderer->start($row, 'tt_content', $this->request);
+        $this->contentObjectRenderer->setRequest($this->request);
+        $this->contentObjectRenderer->start($row, 'tt_content');
         return $this->contentObjectRenderer->cObjGetSingle('< tt_content', []);
+    }
+
+    protected function getContentObjectRenderer(): ContentObjectRenderer
+    {
+        return $this->contentObjectRenderer;
     }
 
     protected function getSettings(): array

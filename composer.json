@@ -1,51 +1,89 @@
 {
-  "name": "causal/mfa-protect",
-  "type": "typo3-cms-extension",
-  "description": "MFA Protect - Protect rendering of sensitive content elements with MFA.",
-  "keywords": [
-    "TYPO3 CMS",
-    "MFA",
-    "2FA",
-    "secure",
-    "security",
-    "protection"
-  ],
-  "support": {
-    "docs": "https://docs.typo3.org/p/causal/mfa-protect/main/en-us/",
-    "issues": "https://github.com/xperseguers/t3ext-mfa-protect/issues",
-    "source": "https://github.com/xperseguers/t3ext-mfa-protect"
-  },
-  "authors": [
-    {
-      "name": "Xavier Perseguers",
-      "email": "xavier@causal.ch",
-      "homepage": "https://www.causal.ch",
-      "role": "Developer"
-    }
-  ],
-  "license": "GPL-3.0-or-later",
-  "require": {
-    "php": ">=8.1.0 <=8.6.99",
-    "typo3/cms-core": "^13 || ^14"
-  },
-  "suggest": {
-    "causal/mfa-frontend": "Enable MFA (Multi-Factor Authentication) for Frontend accounts."
-  },
-  "autoload": {
-    "psr-4": {
-      "Causal\\MfaProtect\\": "Classes/"
-    }
-  },
-  "extra": {
-    "branch-alias": {
-      "dev-main": "0.4.x-dev"
-    },
-    "typo3/cms": {
-      "extension-key": "mfa_protect",
-      "version": "0.4.0-dev",
-      "Package": {
-        "providesPackages": {}
-      }
-    }
-  }
+	"name": "causal/mfa-protect",
+	"type": "typo3-cms-extension",
+	"description": "MFA Protect - Protect rendering of sensitive content elements with MFA.",
+	"keywords": [
+		"TYPO3 CMS",
+		"MFA",
+		"2FA",
+		"secure",
+		"security",
+		"protection"
+	],
+	"support": {
+		"docs": "https://docs.typo3.org/p/causal/mfa-protect/main/en-us/",
+		"issues": "https://github.com/xperseguers/t3ext-mfa-protect/issues",
+		"source": "https://github.com/xperseguers/t3ext-mfa-protect"
+	},
+	"authors": [
+		{
+			"name": "Xavier Perseguers",
+			"email": "xavier@causal.ch",
+			"homepage": "https://www.causal.ch",
+			"role": "Developer"
+		}
+	],
+	"license": "GPL-3.0-or-later",
+	"require": {
+		"php": ">=8.2.0 <=8.6.99",
+		"typo3/cms-core": "^13 || ^14"
+	},
+	"suggest": {
+		"causal/mfa-frontend": "Enable MFA (Multi-Factor Authentication) for Frontend accounts.",
+		"b13/container": "Protect content elements nested in containers."
+	},
+	"require-dev": {
+		"b13/container": "^3.2",
+		"friendsofphp/php-cs-fixer": "~3.95.10",
+		"phpstan/phpstan": "2.4.0",
+		"phpunit/phpunit": "^11.2.5 || ^12.5",
+		"typo3/cms-backend": "^13 || ^14",
+		"typo3/cms-extbase": "^13 || ^14",
+		"typo3/cms-fluid": "^13 || ^14",
+		"typo3/cms-frontend": "^13 || ^14",
+		"typo3/testing-framework": "^8.3 || ^9.2"
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Causal\\MfaProtect\\Tests\\": "Tests/"
+		}
+	},
+	"autoload": {
+		"psr-4": {
+			"Causal\\MfaProtect\\": "Classes/"
+		}
+	},
+	"extra": {
+		"branch-alias": {
+			"dev-main": "0.4.x-dev"
+		},
+		"typo3/cms": {
+			"extension-key": "mfa_protect",
+			"version": "0.4.0-dev",
+			"Package": {
+				"providesPackages": {}
+			}
+		}
+	},
+	"config": {
+		"allow-plugins": {
+			"typo3/cms-composer-installers": true,
+			"typo3/class-alias-loader": true
+		},
+		"sort-packages": true
+	},
+	"scripts": {
+		"cs": [
+			"php-cs-fixer fix -v --dry-run --config .php-cs-fixer.php"
+		],
+		"csfix": [
+			"php-cs-fixer fix -v --config .php-cs-fixer.php"
+		],
+		"test": [
+			"./vendor/bin/phpunit -c Tests/phpunit.xml.dist"
+		],
+		"stan": [
+			"./vendor/bin/phpstan analyse --memory-limit=1G"
+		]
+	}
 }

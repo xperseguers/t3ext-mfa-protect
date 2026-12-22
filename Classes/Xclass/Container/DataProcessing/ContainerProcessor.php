@@ -22,10 +22,10 @@ use B13\Container\Domain\Model\Container;
 use Causal\MfaProtect\Traits\MfaProtectTrait;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
-use TYPO3\CMS\Fluid\View\AbstractTemplateView;
-use TYPO3\CMS\Fluid\View\TemplatePaths;
 use TYPO3\CMS\Frontend\ContentObject\AbstractContentObject;
+use TYPO3\CMS\Core\View\ViewFactoryData;
+use TYPO3\CMS\Core\View\ViewFactoryInterface;
+use TYPO3\CMS\Core\View\ViewInterface;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 /**
@@ -74,8 +74,7 @@ class ContainerProcessor extends \B13\Container\DataProcessing\ContainerProcesso
         ContentObjectRenderer $cObj,
         AbstractContentObject $contentRecordRenderer,
         array $conf
-    ): string
-    {
+    ): string {
         $isMfaProtectEnabled = (bool)GeneralUtility::makeInstance(ConnectionPool::class)
             ->getConnectionForTable('tt_content')
             ->select(
@@ -100,31 +99,32 @@ class ContainerProcessor extends \B13\Container\DataProcessing\ContainerProcesso
                     'isFirstOnPage' => $isFirstOnPage,
                 ]);
 
-                return $view->render();
+                return $view->render('Content/Cover');
             }
         }
 
         return $cObj->render($contentRecordRenderer, $conf);
     }
 
-    private function getView(): AbstractTemplateView
+    private function getView(): ViewInterface
     {
         $configuration = $this->getConfiguration();
 
-        $context = GeneralUtility::makeInstance(RenderingContextFactory::class)->create();
+        return GeneralUtility::makeInstance(ViewFactoryInterface::class)->create(
+            new ViewFactoryData(
+                templateRootPaths: $configuration['view.']['templateRootPaths.'] ?? [],
+                partialRootPaths: $configuration['view.']['partialRootPaths.'] ?? [],
+                layoutRootPaths: $configuration['view.']['layoutRootPaths.'] ?? [],
+                request: $this->getRequest()
+            )
+        );
+    }
 
-        $templatePaths = new TemplatePaths();
-        $templatePaths->setTemplateRootPaths($configuration['view.']['templateRootPaths.'] ?? []);
-        $templatePaths->setLayoutRootPaths($configuration['view.']['layoutRootPaths.'] ?? []);
-        $templatePaths->setPartialRootPaths($configuration['view.']['partialRootPaths.'] ?? []);
-
-        $context->setTemplatePaths($templatePaths);
-        $context->setControllerName('Content');
-        $context->setControllerAction('Cover');
-
-        $view = GeneralUtility::makeInstance(\TYPO3\CMS\Fluid\View\StandaloneView::class, $context);
-
-        return $view;
+    protected function getContentObjectRenderer(): ContentObjectRenderer
+    {
+        $cObj = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+        $cObj->setRequest($this->getRequest());
+        return $cObj;
     }
 
     protected function getConfiguration(): array
