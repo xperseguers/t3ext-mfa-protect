@@ -20,6 +20,7 @@ namespace Causal\MfaProtect\Xclass\Container\DataProcessing;
 use B13\Container\DataProcessing\ContainerDataProcessingFailedException;
 use B13\Container\Domain\Model\Container;
 use Causal\MfaProtect\Traits\MfaProtectTrait;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewFactoryData;
@@ -63,6 +64,8 @@ class ContainerProcessor extends \B13\Container\DataProcessing\ContainerProcesso
             }
             /** @var ContentObjectRenderer $recordContentObjectRenderer */
             $recordContentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+            // Required by EXT:container v4 and harmless with v3
+            $recordContentObjectRenderer->setRequest($cObj->getRequest());
             $recordContentObjectRenderer->start($child, 'tt_content');
             $child = $this->contentDataProcessor->process($recordContentObjectRenderer, $processorConfiguration, $child);
         }
@@ -118,6 +121,14 @@ class ContainerProcessor extends \B13\Container\DataProcessing\ContainerProcesso
                 request: $this->getRequest()
             )
         );
+    }
+
+    /**
+     * Defined by EXT:container v3 but not anymore by v4.
+     */
+    protected function getRequest(): ServerRequestInterface
+    {
+        return $GLOBALS['TYPO3_REQUEST'];
     }
 
     protected function getContentObjectRenderer(): ContentObjectRenderer

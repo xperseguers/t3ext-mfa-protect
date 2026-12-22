@@ -33,7 +33,7 @@
 		"b13/container": "Protect content elements nested in containers."
 	},
 	"require-dev": {
-		"b13/container": "^3.2",
+		"b13/container": "^3.2 || ^4.1",
 		"friendsofphp/php-cs-fixer": "~3.95.10",
 		"phpstan/phpstan": "2.4.0",
 		"phpunit/phpunit": "^11.2.5 || ^12.5",
