@@ -1,0 +1,36 @@
+@import 'EXT:mfa_protect/Configuration/TypoScript/setup.typoscript'
+
+plugin.tx_mfaprotect {
+    view {
+        templateRootPaths.1 = EXT:mfa_protect/Resources/Private/Templates/
+    }
+    settings.tokenValidity = 30
+}
+
+page = PAGE
+page.10 = CONTENT
+page.10 {
+    table = tt_content
+    select {
+        orderBy = sorting
+        where = {#colPos}=0
+    }
+}
+
+tt_content = CASE
+tt_content {
+    key.field = CType
+    mfaprotect_content = EXTBASEPLUGIN
+    mfaprotect_content {
+        extensionName = MfaProtect
+        pluginName = Content
+    }
+    text = TEXT
+    text.field = bodytext
+    test-container = FLUIDTEMPLATE
+    test-container {
+        file = EXT:container_test/Resources/Private/Templates/Container.html
+        dataProcessing.100 = B13\Container\DataProcessing\ContainerProcessor
+    }
+}
+
