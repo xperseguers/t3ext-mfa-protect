@@ -79,6 +79,48 @@ anything. An MFA provider may tell that a session has been authenticated with MF
 by storing a timestamp in the session data key `mfa_frontend.authenticated_at`.
 
 
+## Guarding plugin actions
+
+Sensitive actions of your own Extbase plugins (delete an account, change an e-mail address, ...) can require a
+recent proof of MFA in the current session. Use the trait in your controller and mark the actions with the
+attribute:
+
+```php
+use Causal\MfaProtect\Attribute\RequiresMfa;
+use Causal\MfaProtect\Traits\GuardsActionsTrait;
+
+class AccountController extends ActionController
+{
+    use GuardsActionsTrait;
+
+    #[RequiresMfa(maxAge: 300)]
+    public function deleteAction(): ResponseInterface
+    {
+        // Only reached if the session passed MFA within the last 5 minutes
+    }
+}
+```
+
+The attribute may also be put on the class to guard all of its actions (default `maxAge`: 300 seconds). The check
+runs before the arguments are validated. Without a recent proof, the action is not called and "403 Forbidden" is
+returned, unless a listener of the PSR-14 event `Causal\MfaProtect\Event\MfaStepUpRequired` provides another
+response (typically a redirect to a page with a protected content element asking for a one-time password):
+
+```php
+#[AsEventListener]
+final class RedirectToStepUp
+{
+    public function __invoke(MfaStepUpRequired $event): void
+    {
+        $event->setResponse(new RedirectResponse('/step-up?return=' . urlencode((string)$event->getRequest()->getUri())));
+    }
+}
+```
+
+Anonymous visitors are always denied. Make sure the guarded actions are not cached (non-cacheable action in
+`configurePlugin()`).
+
+
 ## Brute-force protection
 
 After a number of consecutive invalid one-time passwords, the user is locked out for a while:

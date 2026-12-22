@@ -1,0 +1,8 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: true
+
+  Causal\MfaProtect\Tests\Functional\Fixtures\Controller\:
+    resource: '../../../Controller/*'

@@ -1,0 +1,7 @@
+@import 'EXT:mfa_protect/Tests/Functional/Fixtures/container.typoscript'
+
+page.20 = EXTBASEPLUGIN
+page.20 {
+    extensionName = ContainerTest
+    pluginName = Guarded
+}

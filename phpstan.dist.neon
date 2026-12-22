@@ -10,3 +10,8 @@ parameters:
         - Classes/
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        -
+            # Public API, meant to be used by controllers of other extensions
+            identifier: trait.unused
+            path: Classes/Traits/GuardsActionsTrait.php
