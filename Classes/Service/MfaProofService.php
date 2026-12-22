@@ -73,7 +73,7 @@ class MfaProofService implements MfaProofServiceInterface
 
         $now = $this->getTimestamp();
         $totp = GeneralUtility::makeInstance(Totp::class, $mfa['totp']['secret'] ?? '', 'sha1');
-        $valid = $totp->verifyTotp($otp) === true;
+        $valid = $totp->verifyTotp($otp, 2) === true; // Same grace period as TYPO3 core
         if ($valid) {
             // Store last usage of TOTP
             $mfa['totp']['lastUsed'] = $now;
