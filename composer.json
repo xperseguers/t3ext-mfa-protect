@@ -1,7 +1,7 @@
 {
   "name": "causal/mfa-protect",
   "type": "typo3-cms-extension",
-  "description": "Protect rendering of sensitive content elements with MFA.",
+  "description": "MFA Protect - Protect rendering of sensitive content elements with MFA.",
   "keywords": [
     "TYPO3 CMS",
     "MFA",
@@ -25,8 +25,8 @@
   ],
   "license": "GPL-3.0-or-later",
   "require": {
-    "php": ">=8.1.0 <=8.5.99",
-    "typo3/cms-core": "^12 || ^13 || ^14"
+    "php": ">=8.1.0 <=8.6.99",
+    "typo3/cms-core": "^13 || ^14"
   },
   "suggest": {
     "causal/mfa-frontend": "Enable MFA (Multi-Factor Authentication) for Frontend accounts."
@@ -38,10 +38,14 @@
   },
   "extra": {
     "branch-alias": {
-      "dev-main": "0.3.x-dev"
+      "dev-main": "0.4.x-dev"
     },
     "typo3/cms": {
-      "extension-key": "mfa_protect"
+      "extension-key": "mfa_protect",
+      "version": "0.4.0-dev",
+      "Package": {
+        "providesPackages": {}
+      }
     }
   }
 }
