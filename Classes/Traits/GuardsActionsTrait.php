@@ -23,6 +23,7 @@ use Causal\MfaProtect\Service\MfaProofService;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\HtmlResponse;
+use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
@@ -40,7 +41,8 @@ use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
  *
  * The check happens before the arguments are validated and the action is called. If the
  * session has no proof of MFA younger than maxAge, the action is not called and
- * MfaStepUpRequired is dispatched to let a listener provide a response (default: 403).
+ * MfaStepUpRequired is dispatched to let a listener provide a response (default: 403),
+ * which is then propagated as the response of the whole request.
  */
 trait GuardsActionsTrait
 {
@@ -51,7 +53,9 @@ trait GuardsActionsTrait
             $user = $request->getAttribute('frontend.user');
             $proofService = GeneralUtility::makeInstance(MfaProofService::class);
             if (!$user instanceof FrontendUserAuthentication || !$proofService->isRecent($user, $requirement->maxAge)) {
-                return $this->createMfaRequiredResponse($request, $user, $requirement);
+                // Propagate the response so that its status code (or redirect) is not lost when the
+                // plugin output gets embedded in the page, which depends on the TYPO3 version.
+                throw new PropagateResponseException($this->createMfaRequiredResponse($request, $user, $requirement), 1766400001);
             }
         }
 

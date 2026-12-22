@@ -26,6 +26,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\HtmlResponse;
+use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
@@ -128,7 +129,11 @@ class GuardsActionsTraitTest extends TestCase
         $controller = new $class();
         $controller->actionMethodName = $actionMethodName;
 
-        return $controller->run($request);
+        try {
+            return $controller->run($request);
+        } catch (PropagateResponseException $exception) {
+            return $exception->getResponse();
+        }
     }
 
     private function createUser(): FrontendUserAuthentication
